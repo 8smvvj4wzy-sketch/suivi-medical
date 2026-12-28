@@ -12,7 +12,7 @@ Lancer en local : `python3 -m http.server` dans ce dossier, puis ouvrir http://l
 | `jeu.js` | Pilotage, marche, colonies, cartes, sons, sauvegarde |
 | `tex/` | Cartes des astres |
 
-Touches : souris orienter, Z/W et S gaz, Q/A et D roulis, Espace et C monter/descendre, Maj boost, N navigation, T pilote auto, H hyperespace, G se poser, E sortir, B bâtir, V vue, L lampe, 1 à 4 vitesse du temps.
+Touches : souris orienter, Z/W et S gaz, Q/A et D roulis, Espace et C monter/descendre, Maj boost, N navigation, T pilote auto, H hyperespace, G se poser, E sortir, B bâtir, V vue, L lampe, I affichage (épuré, complet, écran nu), 1 à 4 vitesse du temps.
 
 ## Réel ou imaginé
 Tailles, distances, orbites et couleurs des astres du Système solaire suivent les données réelles. La Terre utilise un relief mesuré (assez grossier). Le relief fin des autres mondes est généré, avec les grands cratères et volcans connus à leur place. Titan et Titania n'ont pas de carte photographique ici. L'apparence de toutes les exoplanètes est imaginée, de même que la plupart des étoiles hors du voisinage du Soleil.

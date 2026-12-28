@@ -75,6 +75,7 @@ float vn(vec3 p,int m){vec3 f=floor(p);ivec3 i=ivec3(f);f=p-f;f=f*f*(3.-2.*f);
 return mix(mix(mix(Q(0,0,0),Q(1,0,0),f.x),mix(Q(0,1,0),Q(1,1,0),f.x),f.y),mix(mix(Q(0,0,1),Q(1,0,1),f.x),mix(Q(0,1,1),Q(1,1,1),f.x),f.y),f.z);}
 float n3(vec3 p){return vn(p,-1);}
 vec3 gh(ivec3 p){uint h=hu(p);return vec3(float(h&1023u),float((h>>10)&1023u),float((h>>20)&1023u))/511.5-1.;}
+vec4 cel(vec3 p,int m,out float id,out float f2){vec3 b=floor(p-.5);ivec3 i=ivec3(b),im=i;vec3 w=p-b,dv=vec3(0.);float f1=9.;f2=9.;for(int k=0;k<8;k++){ivec3 o=ivec3(k&1,(k>>1)&1,k>>2);vec3 v=w-vec3(o)-.5-gh((i+o)&m)*.27;float q=dot(v,v);if(q<f1){f2=f1;f1=q;dv=v;im=i+o;}else if(q<f2)f2=q;}f1=sqrt(f1);f2=sqrt(f2);id=hf((im&m)+77);return vec4(dv,f1);}
 vec4 gd(vec3 p,int m){vec3 b=floor(p);ivec3 i=ivec3(b);vec3 w=p-b,u=w*w*w*(w*(w*6.-15.)+10.),d=30.*w*w*(w*(w-2.)+1.);
 vec3 ga=gh(i&m),gb=gh((i+ivec3(1,0,0))&m),gc=gh((i+ivec3(0,1,0))&m),gD=gh((i+ivec3(1,1,0))&m),ge=gh((i+ivec3(0,0,1))&m),gf=gh((i+ivec3(1,0,1))&m),gg=gh((i+ivec3(0,1,1))&m),gH=gh((i+ivec3(1,1,1))&m);
 float va=dot(ga,w),vb=dot(gb,w-vec3(1,0,0)),vc=dot(gc,w-vec3(0,1,0)),vd=dot(gD,w-vec3(1,1,0)),ve=dot(ge,w-vec3(0,0,1)),vf=dot(gf,w-vec3(1,0,1)),vg=dot(gg,w-vec3(0,1,1)),vh=dot(gH,w-vec3(1));
@@ -101,7 +102,7 @@ void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vD=uCtr+position;vL=uO
 #include <logdepthbuf_vertex>
 }`;
 const FS_SOL = FS_DEB + GL_BRUIT + GL_ATM + GL_TON + `
-varying vec3 vW,vD,vN,vL,vC;varying float vA;uniform vec3 uCam,uPole,uCol;uniform float uR,uTex,uNuit,uTerra,uMerT,uGaz,uLum,uT,uLave,uGraine;uniform sampler2D tMap,tNuit;uniform vec4 uOmb[12];uniform vec4 uAnn;uniform vec3 uB0,uB1,uB2;uniform mat3 uRot;uniform float uTorche;
+varying vec3 vW,vD,vN,vL,vC;varying float vA;uniform vec3 uCam,uPole,uCol;uniform float uR,uTex,uNuit,uTerra,uMerT,uGaz,uLum,uT,uLave,uGraine;uniform sampler2D tMap,tNuit;uniform vec4 uOmb[12];uniform vec4 uAnn;uniform vec3 uB0,uB1,uB2;uniform mat3 uRot;uniform float uTorche;uniform vec4 uTy;
 vec3 carte(sampler2D t,vec3 d){vec2 u=vec2(atan(-d.z,d.x)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5);vec2 a=dFdx(u),b=dFdy(u);if(abs(a.x)>.5)a.x-=sign(a.x);if(abs(b.x)>.5)b.x-=sign(b.x);vec3 c=textureGrad(t,u,a,b).rgb;return c*c;}
 void main(){
 #include <logdepthbuf_fragment>
@@ -122,11 +123,19 @@ else{
  nuit=uNuit;
  #endif
  alb*=dt;
- if(f3>0.){vec3 g=(g1.yzw*.16+g1b.wyz*.2)*f1+g2.zwy*.2*f2+(g3.yzw*.13+g4.wyz*.1)*f3;g=uRot*g;N=normalize(N-(g-N*dot(g,N))*(uTex>.5?.75:.85));}
+ float fz=smoothstep(60.,9.,z);vec3 mg=vec3(0.);
+ if(fz>0.){float id,e2;float fy=smoothstep(16.,4.,z);
+  vec4 g0=gd(vL*16.,16383);alb*=1.+(g0.x*.55*fy+g1b.x*.25)*fz;mg+=g0.yzw*.11*fy;
+  if(uTy.z>0.){float w=dot(vL,vec3(7.854,3.1416,4.7124))+g2.x*5.+g3.x*6.;float am=uTy.z*smoothstep(-.2,.25,g3.x+.1);mg+=vec3(.75,.3,.45)*cos(w)*.42*am*fz;alb*=1.+sin(w)*.13*am*fz;}
+  if(uTy.w>0.){for(int k=0;k<2;k++){float s=k==0?.25:1.;vec4 c=cel(vL*s,k==0?255:1023,id,e2);if(id<.55){float r=.16+.3*fract(id*17.3),q=c.w/r;float sl=smoothstep(0.,.8,q)*smoothstep(1.02,.86,q)*.8-smoothstep(.95,1.08,q)*smoothstep(1.5,1.08,q)*.45;mg+=c.xyz/max(c.w,.001)*sl*uTy.w*fz;alb*=1.-.14*smoothstep(1.,.3,q)*fz*uTy.w;}}}
+  if(uTy.y>0.){vec4 c=cel(vL*.5+g1b.xyz*.1,511,id,e2);float q=e2-c.w,l=smoothstep(.09,.0,q);alb*=mix(1.,(.86+.28*id)*(1.-.62*l),min(1.,uTy.y)*fz);mg+=c.xyz/max(c.w,.001)*smoothstep(.2,.04,q)*.55*uTy.y*fz;mg+=(vec3(fract(id*5.),fract(id*9.),fract(id*13.))-.5)*.2*uTy.y*fz;}
+  if(uTy.x>0.){for(int k=0;k<${matchMedia('(pointer:coarse)').matches ? 2 : 3};k++){float s=k==0?2.:k==1?6.:14.;float vis=k==0?fz:k==1?smoothstep(24.,8.,z):smoothstep(9.,3.,z);if(vis<=0.)continue;vec4 c=cel(vL*s,k==0?2047:k==1?6143:14335,id,e2);float de=uTy.x*(.16+.3*a2);if(id<de){float r=.17+.24*fract(id*91.7),q=c.w/r;float pi_=smoothstep(1.,.86,q);mg-=c.xyz/r*pi_*.85*vis;alb*=mix(1.,.62+.95*fract(id*37.1),pi_*vis);alb*=1.-.45*smoothstep(1.55,1.,q)*(1.-pi_)*vis;}}}
+ }
+ if(f3>0.){vec3 g=mg+(g1.yzw*.16+g1b.wyz*.2)*f1+g2.zwy*.2*f2+(g3.yzw*.13+g4.wyz*.1)*f3;g=uRot*g;N=normalize(N-(g-N*dot(g,N))*(uTex>.5?.75:.85));}
  if(uTerra>0.){float v=uTerra*smoothstep(.25,.7,uTerra+(a5-.5)*.5+(n3(d*9.)-.5)*.5-abs(d.y)*.5-max(vA-uMerT,0.)/9000.)*smoothstep(.3,.08,pen);alb=mix(alb,mix(vec3(.05,.1,.03),vec3(.13,.15,.05),a4)*dt,v*.85);alb=mix(alb,vec3(.8,.85,.9),smoothstep(.78,.86,abs(d.y)+(a5-.5)*.1)*uTerra);}
  if(uLave>0.){float l=abs(fb3(d*uR/9000.)-.47)*14.+abs(n3(d*uR/900.)-.5)*1.2;float k=smoothstep(.55,.0,l)*smoothstep(1400.,-300.,vA);em=vec3(3.2,.62,.08)*k*(.6+.6*n3(d*uR/300.+uT*.2))*uLave;alb*=.5+.5*smoothstep(0.,.8,l);}
 }
-vec3 P=uCam+vW/uR;float NL=dot(N,aSol),hs=dot(up,aSol);vec3 T=trSol(P);if(aOn<.5)T*=smoothstep(-.004,.004,hs+sqrt(max(0.,vA)/uR)*1.2);float som=1.;
+vec3 P=uCam+vW/uR;float NL=dot(N,aSol),hs=dot(up,aSol);vec3 T=trSol(P);if(aBm>100.){float l=dot(T,vec3(.45,.4,.15));T=mix(T,l*vec3(1.25,.95,.62),.75);alb=mix(alb,vec3(dot(alb,vec3(.5,.35,.15)))*vec3(1.25,.95,.7),.7);}if(aOn<.5)T*=smoothstep(-.004,.004,hs+sqrt(max(0.,vA)/uR)*1.2);float som=1.;
 for(int i=0;i<12;i++){vec4 o=uOmb[i];if(o.w<=0.)break;vec3 q=o.xyz-vW;float t=dot(q,aSol);if(t>-o.w){float g=length(q-aSol*t)/o.w;som*=1.-.8*smoothstep(1.15,.75,g)*smoothstep(-o.w,0.,t);}}
 if(uAnn.x>0.){float t=-dot(P,uPole)/dot(aSol,uPole);if(t>0.){float r=length(P+aSol*t);float q=smoothstep(uAnn.x,uAnn.x*1.02,r)*smoothstep(uAnn.y*1.01,uAnn.y,r);som*=1.-q*.62*(uAnn.z>0.?(.55+.45*smoothstep(.35,.5,(r-uAnn.x)/(uAnn.y-uAnn.x))):.05);}}
 vec3 ciel=aOn>.5?normalize(aBr+aMc*aBm*.6+1.)*min(1.,.25+length(aBr)*.004+aBm*.02)*smoothstep(-.2,.35,hs)*.42:vec3(.012);
@@ -193,7 +202,7 @@ const TEXS = {}, chTex = n => TEXS[n] ||= (() => { const t = new THREE.TextureLo
 function uAtm(b) { const a = b.atm || { H: 1e4, top: 1, br: [0, 0, 0], bm: 0, mc: [1, 1, 1], g: .5, gain: 1 }; return { aBr: { value: new V3(...a.br) }, aMc: { value: new V3(...a.mc) }, aSol: { value: new V3(0, 0, 1) }, aBm: { value: a.bm }, aH: { value: a.H / b.R }, aG: { value: a.g }, aGain: { value: a.gain }, aTop: { value: 1 + a.top / b.R }, aOn: { value: b.atm ? 1 : 0 }, uCam: { value: new V3() }, uLum: { value: 1 }, expo: EXPO, uT: TEMPS, uR: { value: b.R }, uRot: { value: new THREE.Matrix3() } }; }
 function habiller(b) {
   preparer(b); const U = b.U = uAtm(b), pat = { uCtr: { value: new V3() }, uOff: { value: new V3() } }, pl = b.palG ? b.palG.map(c => new V3(...hex(c))) : [new V3(), new V3(), new V3()], an = b.ann ? ANNEAUX[b.ann] || b.annR : null;
-  b.uSol = { ...U, ...pat, uPole: { value: new V3(0, 1, 0) }, uCol: { value: new V3(1, 1, 1) }, uTex: { value: b.tex ? 1 : 0 }, uNuit: { value: b.terre ? 1 : 0 }, uTerra: { value: 0 }, uMerT: { value: b.merT || 0 }, uGaz: { value: b.t === 'gaz' ? 1 : 0 }, uLave: { value: b.lave ? 1 : 0 }, uGraine: { value: (b.graine || 0) % 97 }, tMap: { value: b.tex ? chTex(b.id) : vide }, tNuit: { value: b.terre ? chTex('terre-nuit') : vide }, uOmb: { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }, uAnn: { value: new THREE.Vector4(an ? an.r0 / b.R : 0, an ? an.r1 / b.R : 0, b.ann === 'uranus' ? 0 : 1, 0) }, uB0: { value: pl[0] }, uB1: { value: pl[1] }, uB2: { value: pl[2] }, uTorche: { value: 0 } };
+  b.uSol = { ...U, ...pat, uPole: { value: new V3(0, 1, 0) }, uCol: { value: new V3(1, 1, 1) }, uTex: { value: b.tex ? 1 : 0 }, uNuit: { value: b.terre ? 1 : 0 }, uTerra: { value: 0 }, uMerT: { value: b.merT || 0 }, uGaz: { value: b.t === 'gaz' ? 1 : 0 }, uLave: { value: b.lave ? 1 : 0 }, uGraine: { value: (b.graine || 0) % 97 }, tMap: { value: b.tex ? chTex(b.id) : vide }, tNuit: { value: b.terre ? chTex('terre-nuit') : vide }, uOmb: { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }, uAnn: { value: new THREE.Vector4(an ? an.r0 / b.R : 0, an ? an.r1 / b.R : 0, b.ann === 'uranus' ? 0 : 1, 0) }, uB0: { value: pl[0] }, uB1: { value: pl[1] }, uB2: { value: pl[2] }, uTorche: { value: 0 }, uTy: { value: new THREE.Vector4(...(b.terre || b.vegC ? [.45, 0, 0, 0] : b.id === 'titan' ? [1.7, 0, .7, 0] : b.id === 'mars' || b.genre === 'desert' ? [1, 0, 1, 0] : b.id === 'venus' || b.genre === 'toxique' ? [.7, 1.2, 0, 0] : b.volc || b.lave ? [.9, .6, 0, 0] : b.t === 'glace' || b.genre === 'glace' ? [.35, 1, 0, .35] : [.7, 0, 0, 1])) } };
   b.sol = new Globe(b, new THREE.ShaderMaterial({ uniforms: b.uSol, vertexShader: VS_SOL, fragmentShader: FS_SOL, vertexColors: true, defines: b.terre ? { TERRE: 1 } : {} }), false);
   if (b.mer) faireMer(b);
   b.ciel = new THREE.Mesh(SPH, new THREE.ShaderMaterial({ uniforms: U, side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, vertexShader: VS_DEB + 'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;\n#include <logdepthbuf_vertex>\n}', fragmentShader: FS_DEB + GL_ATM + GL_TON + `varying vec3 vW;uniform vec3 uCam;uniform float uLum;void main(){
