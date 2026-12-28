@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Les Cloches d'Orvane</title>
+<meta name="claude:search" content="Jeu d'aventure 3D en monde ouvert, en français, dans un univers de fantasy original. On explore une île à pied ou à dos de bélier, on combat au marteau, on aide des villageois et on réveille quatre cloches pour dissiper la brume avant d'affronter le Carillonneur. Style low-poly peint, cycle jour-nuit, clavier, souris ou tactile. Jeu de rôle, action RPG, open world.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@500;700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--n:#0f2a2b;--v:#1b4342;--os:#f6ecd8;--cu:#eb9a57;--vg:#8fd0bf;--ti:'Grenze Gotisch','Palatino Linotype',serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--n);color:var(--os);font:17px/1.45 'Alegreya Sans','Segoe UI',sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas{display:block}#vue{position:fixed;inset:0;width:100%;height:100%}
+[hidden]{display:none!important}
+button{font:500 17px 'Alegreya Sans','Segoe UI',sans-serif;color:var(--os);background:var(--v);border:0;border-radius:4px;min-height:44px;padding:8px 18px;cursor:pointer;text-align:left}
+button:hover{background:#28605c}button:focus-visible{outline:3px solid var(--cu);outline-offset:2px}button.pr{background:var(--cu);color:#2a1508;font-weight:700}button.pr:hover{background:#ffb87a}
+h1,h2,h3{font-family:var(--ti);font-weight:700;line-height:1.05;margin:0}
+#titre{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(18px,5vw,64px);background:linear-gradient(0deg,#0b2122ee 0,#0b212299 38%,#0b212200 72%);overflow:auto}
+#titre h1{font-size:clamp(46px,9vw,104px);line-height:.88;text-shadow:0 3px 24px #0008;max-width:9em}#titre p{max-width:52ch;margin:14px 0 18px}
+.lig{display:flex;flex-wrap:wrap;gap:10px}#aide{margin-top:16px;display:flex;flex-wrap:wrap;gap:4px 18px;font-size:15px;color:#d5dccd;max-width:900px}#aide b{color:var(--cu)}
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 3px #000a}
+#bous{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:min(480px,46vw);height:34px;overflow:hidden;background:linear-gradient(90deg,#0f2a2b00,#0f2a2bb0 20%,#0f2a2bb0 80%,#0f2a2b00)}
+#bous span{position:absolute;top:50%;transform:translate(-50%,-50%);font-weight:700;font-size:15px;white-space:nowrap}#bous .q{color:var(--cu)}#bous .q::before{content:"";display:block;width:11px;height:11px;margin:0 auto;background:currentColor;transform:rotate(45deg)}#bous .s::before{background:var(--vg);border-radius:50%}#bous i{position:absolute;left:50%;bottom:0;border:6px solid transparent;border-bottom-color:var(--os);transform:translateX(-50%)}
+#obj{position:absolute;top:10px;left:10px;background:#0f2a2bc4;border-radius:4px;padding:7px 11px;max-width:min(270px,26vw);font-size:16px;line-height:1.25}#obj b{display:block;font:700 23px/1.1 var(--ti);color:var(--cu);margin-bottom:3px}
+#vit{position:absolute;left:10px;bottom:10px;width:min(290px,46vw);background:#0f2a2bc4;border-radius:4px;padding:7px 11px 10px}.bar{height:15px;background:#0b1c1dcc;border-radius:3px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:#df5b43;transform-origin:0 0}.bar.e{height:7px}.bar.e i{background:var(--vg)}.bar.r{height:7px}.bar.r i{background:var(--cu)}
+#inv{display:flex;gap:16px;font-weight:700;font-size:16px}
+#inter{position:absolute;left:50%;bottom:21%;transform:translateX(-50%);pointer-events:auto;background:#0f2a2be6;white-space:nowrap}#inter kbd{font:inherit;font-weight:700;color:#2a1508;background:var(--cu);border-radius:3px;padding:1px 8px;margin-right:8px}
+#lieu{position:absolute;top:20%;left:0;right:0;text-align:center;font:700 clamp(36px,6vw,68px)/1 var(--ti);opacity:0;transition:opacity .8s}#lieu small{display:block;font:500 19px 'Alegreya Sans',sans-serif;margin-top:8px}
+#msg{position:absolute;right:16px;top:64px;width:min(300px,42vw);display:grid;gap:6px;justify-items:end}#msg div{background:#0f2a2be0;padding:7px 12px;border-radius:4px;font-size:16px;line-height:1.3}
+#boss{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);width:min(520px,44vw);text-align:center;font:700 25px var(--ti)}
+.vie{position:absolute;width:54px;height:6px;margin:0 0 0 -27px;background:#0b1c1dcc;border-radius:2px}.vie i{display:block;height:100%;background:#ffb45e}
+#coup{position:absolute;inset:0;background:radial-gradient(transparent 50%,#b3271acc);opacity:0}
+.pan{position:fixed;inset:0;display:grid;place-items:center;background:#081a1bb8;padding:14px;overflow:auto}.pan>div{background:var(--n);padding:clamp(16px,3vw,32px);border-radius:6px;width:min(680px,100%)}.pan h2{font-size:clamp(34px,5vw,50px);margin-bottom:12px}
+.pan .lig{margin-top:16px}
+#dia{position:fixed;left:50%;bottom:max(3vh,12px);transform:translateX(-50%);width:min(740px,calc(100% - 24px));background:#0f2a2bf5;border-radius:6px;padding:18px 22px}#dia h3{font-size:29px;color:var(--cu)}#dia p{margin:6px 0 14px;font-size:19px;min-height:2.8em}#dia .lig{flex-direction:column}
+#pcarte>div{width:min(760px,100%)}#pcarte h2{font-size:34px;margin:0 0 8px}#pcarte p{margin:8px 0 0}#pcarte .lig{margin-top:10px}#pcarte>div{padding:16px 22px}#cv{display:block;margin:auto;max-width:100%;max-height:calc(100vh - 220px);touch-action:manipulation;border-radius:4px;background:#d8c59a}
+#tac{position:fixed;inset:0;pointer-events:none}#tac button{position:absolute;pointer-events:auto;border-radius:50%;width:62px;height:62px;padding:0;text-align:center;font-size:14px;line-height:1.05;background:#0f2a2bb8}#tac .g{width:86px;height:86px;background:#eb9a57d9;color:#2a1508;font-weight:700;font-size:17px}#joy{position:absolute;width:116px;height:116px;border-radius:50%;background:#0f2a2b80;margin:-58px}#joy i{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px;border-radius:50%;background:#f6ecd8c0}
+.tact #vit{bottom:auto;top:10px;width:46vw;max-width:250px}.tact #inv{font-size:14px;gap:10px}.tact #obj{top:98px;max-width:46vw;font-size:14px}.tact #msg{top:122px}.tact #bous{left:auto;right:12px;transform:none}.tact #boss{bottom:auto;top:52px}.tact #inter{bottom:33%}.tact #inter kbd{display:none}
+@media(max-height:480px){#titre h1{font-size:46px}#titre p{margin:8px 0 10px}#pcarte>div{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 20px;align-content:center}#cv{grid-row:1/4;max-height:calc(100vh - 60px)}}
+@media(max-width:640px){#bous{width:44vw}#obj{max-width:27vw;font-size:14px}#obj b{font-size:19px}#boss{bottom:92px;width:80vw}}
+</style></head><body>
+<canvas id="vue" aria-label="Vue du jeu"></canvas>
+<div id="hud" hidden><div id="coup"></div><div id="vies"></div>
+<div id="bous"></div><div id="obj"></div><div id="msg" aria-live="polite"></div><div id="lieu"></div>
+<div id="vit"><div id="inv"></div><div class="bar"><i id="bpv"></i></div><div class="bar e"><i id="ben"></i></div><div class="bar r" id="brz"><i id="bre"></i></div></div>
+<div id="boss" hidden><span></span><div class="bar"><i></i></div></div>
+<button id="inter" hidden></button></div>
+<div id="tac" hidden><div id="joy" hidden><i></i></div>
+<button class="g" data-k="KeyJ" style="right:20px;bottom:24px">Frappe</button><button data-k="Space" style="right:116px;bottom:16px">Saut</button><button data-k="KeyF" style="right:112px;bottom:88px">Esquive</button><button data-k="KeyR" style="right:32px;bottom:120px">Onde</button><button data-k="KeyC" style="right:104px;bottom:160px">Potion</button><button data-k="KeyV" style="right:24px;bottom:192px">Bélier</button><button data-k="KeyM" style="right:12px;top:58px;width:52px;height:52px">Carte</button><button data-k="Escape" style="right:72px;top:58px;width:52px;height:52px">Pause</button></div>
+<section id="titre"><h1>Les Cloches d'Orvane</h1>
+<p id="acc">Les quatre grandes cloches se sont tues, et la brume avale l'île. Tu es Iwen, dernier apprenti de la fonderie de Halme. Prends ton marteau, et va les réveiller.</p>
+<div class="lig" id="menu"><button disabled id="chg">L'île sort de la brume…</button></div>
+<div id="aide"><span><b>ZQSD / WASD</b> marcher</span><span><b>Souris</b> regarder</span><span><b>Clic ou J</b> frapper</span><span><b>Maj</b> courir</span><span><b>Espace</b> sauter</span><span><b>F</b> esquiver</span><span><b>E</b> agir</span><span><b>C</b> potion</span><span><b>V</b> monture</span><span><b>M</b> carte</span><span><b>Échap</b> pause</span></div></section>
+<section id="dia" hidden><h3></h3><p></p><div class="lig"></div></section>
+<section class="pan" id="pcarte" hidden><div><h2>L'île d'Orvane</h2><canvas id="cv" width="900" height="900"></canvas><p id="cinfo"></p><div class="lig"><button id="cfer">Fermer la carte</button></div></div></section>
+<section class="pan" id="pp" hidden><div><h2></h2><div id="ptxt"></div><div class="lig" id="pbt"></div></div></section>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="monde.js"></script><script src="jeu.js"></script>
+</body></html>
