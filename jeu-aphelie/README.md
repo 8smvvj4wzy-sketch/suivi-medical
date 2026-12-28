@@ -1,0 +1,26 @@
+# Aphélie
+
+Simulateur de vol spatial en monde ouvert, dans le navigateur : Système solaire à l'échelle réelle, étoiles réelles et inventées, atterrissages sans chargement, marche, extraction, colonies, terraformation, hyperespace.
+
+Lancer en local : `python3 -m http.server` dans ce dossier, puis ouvrir http://localhost:8000 (three.js est chargé depuis jsDelivr).
+
+| Fichier | Rôle |
+|---|---|
+| `donnees.js` | Astres, lieux réels, étoiles, modules de colonie |
+| `planete.js` | Relief, atmosphère, mers, nuages, anneaux |
+| `espace.js` | Ciel, étoiles, trous noirs, galaxie, vaisseau et modèles 3D |
+| `jeu.js` | Pilotage, marche, colonies, cartes, sons, sauvegarde |
+| `tex/` | Cartes des astres |
+
+Touches : souris orienter, Z/W et S gaz, Q/A et D roulis, Espace et C monter/descendre, Maj boost, N navigation, T pilote auto, H hyperespace, G se poser, E sortir, B bâtir, V vue, L lampe, 1 à 4 vitesse du temps.
+
+## Réel ou imaginé
+Tailles, distances, orbites et couleurs des astres du Système solaire suivent les données réelles. La Terre utilise un relief mesuré (assez grossier). Le relief fin des autres mondes est généré, avec les grands cratères et volcans connus à leur place. Titan et Titania n'ont pas de carte photographique ici. L'apparence de toutes les exoplanètes est imaginée, de même que la plupart des étoiles hors du voisinage du Soleil.
+
+## Sources
+- Mercure, Mars, Jupiter, Saturne, Uranus, Neptune : Solar System Scope (INOVE), CC BY 4.0, d'après la NASA ; images redimensionnées.
+- Terre : NASA Blue Marble (R. Stöckli) ; relief, nuit, eau et nuages via three-globe (MIT).
+- Vénus : NASA/USGS Magellan. Lune : NASA SVS, CGI Moon Kit.
+- Lunes, Pluton, Charon, Cérès, Vesta, Phobos, Déimos : mosaïques NASA/JPL/USGS (domaine public) via `@johnmorrisdotca/wakusei-planets` ; certaines zones jamais photographiées y sont reconstituées.
+- Étoiles : d3-celestial. Copyright (c) 2015, Olaf Frohn. All rights reserved. Licence BSD 3-Clause ; données redistribuées telles quelles, sans garantie : https://github.com/ofrohn/d3-celestial/blob/master/LICENSE
+- three.js (MIT).
