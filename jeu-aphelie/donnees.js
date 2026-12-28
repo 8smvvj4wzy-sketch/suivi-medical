@@ -63,7 +63,7 @@ const SITES = [
   ['mercure', 'Bassin Caloris', 30.5, 170.2, '', 'Un impact si violent qu’il a bouleversé le terrain aux antipodes.'],
   ['titan', 'Site de Huygens', -10.3, 167.7, 'sonde', 'Le 14 janvier 2005, l’atterrissage le plus lointain jamais réussi. Des galets de glace arrondis jonchent le sol.'],
   ['terre', 'Kourou, Guyane', 5.24, -52.77, 'pas', 'Le port spatial de l’Europe. Le télescope James-Webb en est parti en décembre 2021.'],
-  ['terre', 'Paris', 48.857, 2.352, '', 'La Ville Lumière, bien visible de nuit depuis l’orbite.'],
+  ['terre', 'Paris', 48.8562, 2.2978, '', 'La Ville Lumière, bien visible de nuit depuis l’orbite.'],
   ['terre', 'Mont Everest', 27.988, 86.925, '', '8 849 m : le plus haut sommet au-dessus du niveau de la mer.'],
   ['terre', 'Grand Canyon', 36.1, -112.1, '', 'Creusé par le Colorado en cinq à six millions d’années.'],
   ['terre', 'Baïkonour, Kazakhstan', 45.92, 63.34, 'pas', 'Spoutnik en 1957, puis Youri Gagarine en 1961, sont partis d’ici.'],

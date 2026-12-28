@@ -1,4 +1,6 @@
 /* Aphélie — planètes : relief procédural, maillage adaptatif (du globe entier jusqu'au mètre), atmosphère, océans. */
+/* Écran logique : tourné d'un quart de tour quand l'appareil refuse de passer en paysage */
+let TOUR = false; const LW = () => TOUR ? innerHeight : innerWidth, LH = () => TOUR ? innerWidth : innerHeight, PX = e => TOUR ? e.clientY : e.clientX, PY = e => TOUR ? innerWidth - e.clientX : e.clientY, RL = el => { const r = el.getBoundingClientRect(); return TOUR ? { left: r.top, right: r.bottom, top: innerWidth - r.right, bottom: innerWidth - r.left, width: r.height, height: r.width } : r; };
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, sst = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
 const V3 = THREE.Vector3, QT = THREE.Quaternion, hex = c => { const k = new THREE.Color(c); return [k.r, k.g, k.b]; };
 function alea(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -36,7 +38,8 @@ function preparer(b) {
   if (b.pal) b.palC = b.pal.map(hex);
 }
 /* Altitude (m) dans la direction unitaire (x,y,z), avec des détails jusqu'à « esp » mètres */
-function haut(b, x, y, z, esp, liste) {
+function haut(b, x, y, z, esp, liste) { return b.terre ? hautAvecVilles(x, y, z, esp, b) : relief(b, x, y, z, esp, liste); }
+function relief(b, x, y, z, esp, liste) {
   const p = b.rel, R = b.R, [ox, oy, oz] = b.of; let h = 0;
   if (b.terre) {
     const la = Math.asin(clamp(y, -1, 1)), wx = perlin(x * 90, y * 90, z * 90) + .5 * perlin(x * 260, y * 260, z * 260) + .25 * perlin(x * 800, y * 800, z * 800), wy = perlin(x * 90 + 7, y * 90, z * 90) + .5 * perlin(x * 260 + 7, y * 260, z * 260) + .25 * perlin(x * 800 + 7, y * 800, z * 800);
@@ -97,12 +100,16 @@ const GL_TON = `uniform float expo;vec3 ton(vec3 c){c*=expo;c=(c*(2.51*c+.03))/(
 const VS_DEB = '#include <common>\n#include <logdepthbuf_pars_vertex>\n', FS_DEB = '#include <common>\n#include <logdepthbuf_pars_fragment>\n';
 const EXPO = { value: 1 }, TEMPS = { value: 0 };
 
+const UVIL = Object.fromEntries(['uVc', 'uVx', 'uVz'].map(k => [k, { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }])); UVIL.uVb = { value: 3000 };
 const VS_SOL = VS_DEB + `attribute float aA;varying vec3 vW,vD,vN,vL,vC;varying float vA;uniform vec3 uCtr,uOff;uniform mat3 uRot;
 void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vD=uCtr+position;vL=uOff+position;vN=uRot*normal;vC=color;vA=aA;gl_Position=projectionMatrix*viewMatrix*w;
 #include <logdepthbuf_vertex>
 }`;
 const FS_SOL = FS_DEB + GL_BRUIT + GL_ATM + GL_TON + `
 varying vec3 vW,vD,vN,vL,vC;varying float vA;uniform vec3 uCam,uPole,uCol;uniform float uR,uTex,uNuit,uTerra,uMerT,uGaz,uLum,uT,uLave,uGraine;uniform sampler2D tMap,tNuit;uniform vec4 uOmb[12];uniform vec4 uAnn;uniform vec3 uB0,uB1,uB2;uniform mat3 uRot;uniform float uTorche;uniform vec4 uTy;
+#ifdef TERRE
+uniform vec4 uVc[12],uVx[12],uVz[12];uniform float uVb;
+#endif
 vec3 carte(sampler2D t,vec3 d){vec2 u=vec2(atan(-d.z,d.x)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5);vec2 a=dFdx(u),b=dFdy(u);if(abs(a.x)>.5)a.x-=sign(a.x);if(abs(b.x)>.5)b.x-=sign(b.x);vec3 c=textureGrad(t,u,a,b).rgb;return c*c;}
 void main(){
 #include <logdepthbuf_fragment>
@@ -122,8 +129,15 @@ else{
  vec3 loc=mix(sec,mix(alb,veg,.7),ver);loc=mix(loc,roc,smoothstep(.06,.2,pen));loc=mix(loc,vec3(.8,.84,.9),smoothstep(4300.,5200.,vA+(a4-.5)*900.+lat*3500.)*smoothstep(.3,.1,pen));loc=mix(vec3(.42,.36,.24),loc,smoothstep(3.,14.,vA+a2*4.));alb=mix(alb,loc,bas*.85);
  nuit=uNuit;
  #endif
- alb*=dt;
- float fz=smoothstep(60.,9.,z);vec3 mg=vec3(0.);
+ float enV=0.;
+ #ifdef TERRE
+ for(int i=0;i<12;i++){vec4 o=uVc[i];if(o.w<=0.)break;vec3 q=vW-o.xyz;float X=dot(q,uVx[i].xyz),Z=dot(q,uVz[i].xyz),r=length(vec2(X,Z))/o.w;if(r>1.02||abs(dot(q,up))>4000.)continue;float P=uVx[i].w,qc=uVz[i].w;vec2 c=vec2(X,Z)/P,k=floor(c),f=abs(fract(c)-.5)*P;float w=max(fwidth(X),fwidth(Z));float bord=P*.5-(r<qc?6.5:3.6);float rue=smoothstep(bord-w*.7,bord+w*.7,max(f.x,f.y));float fl=smoothstep(P*1.2,P*.25,w);
+  float h1=hf(ivec3(k,3)),pc=hf(ivec3(floor(k*.5),9));vec3 as=vec3(.105,.088,.066)*(.8+.4*n3(vL*.7));vec3 toi=mix(vec3(.24,.22,.2),vec3(.5,.4,.3),h1)*(.75+.5*hf(ivec3(floor(c*2.),5)));vec3 jar=mix(vec3(.045,.075,.02),vec3(.1,.115,.04),a4);
+  float mai=step(.62,hf(ivec3(floor(c*4.),7)));vec3 ext=mix(jar,vec3(.26,.15,.1),mai*(1.-r*.35));vec3 il=r<qc?mix(toi,jar,step(pc,.055)):ext;il=mix(mix(vec3(.17,.16,.14),mix(vec3(.12,.12,.08),jar,.6),step(qc,r)),il,fl);float loin=smoothstep(uVb*.75,uVb,z);vec3 pres=r<qc?as:mix(jar,as,rue);vec3 co=mix(pres,mix(il,as*1.3,rue*mix(.35,1.,fl)),loin);float ed=smoothstep(1.,.93,r+(a4-.5)*.05);alb=mix(alb,co,ed);enV=max(enV,ed*(1.-loin));
+  float de=mix(1.,.28,smoothstep(qc*.6,1.,r));vec2 g=vec2(max(f.x,f.y)-P*.5,(fract(min(f.x,f.y)/22.)-.5)*22.);float pt=exp(-dot(g,g)*.035)*smoothstep(12.,3.,w);float moy=(.1+.09*rue)*(.45+1.1*n3(d*uR/420.));em+=vec3(1.,.6,.27)*de*ed*(mix(moy,pt*1.5+rue*.06,smoothstep(12.,3.,w))*mix(.35,1.,loin))*smoothstep(.06,-.1,dot(up,aSol))*(.6+.8*h1*fl);break;}
+ #endif
+ alb*=mix(dt,1.,enV*.75);
+ float fz=smoothstep(60.,9.,z)*(1.-enV);vec3 mg=vec3(0.);
  if(fz>0.){float id,e2;float fy=smoothstep(16.,4.,z);
   vec4 g0=gd(vL*16.,16383);alb*=1.+(g0.x*.55*fy+g1b.x*.25)*fz;mg+=g0.yzw*.11*fy;
   if(uTy.z>0.){float w=dot(vL,vec3(7.854,3.1416,4.7124))+g2.x*5.+g3.x*6.;float am=uTy.z*smoothstep(-.2,.25,g3.x+.1);mg+=vec3(.75,.3,.45)*cos(w)*.42*am*fz;alb*=1.+sin(w)*.13*am*fz;}
@@ -143,7 +157,7 @@ float dif=uGaz>.5?smoothstep(-.06,1.,hs)*.92:max(NL,0.)*mix(1.,clamp(NL*.3+.95,0
 vec3 c=alb*(T*dif*som*uLum*2.15+ciel*uLum*1.5*(.75+.25*N.y));
 if(uTorche>0.){float a=max(0.,dot(N,-V));c+=alb*a*uTorche*14./(1.+z*z*.012);}
 #ifdef TERRE
-if(nuit>0.){vec3 l=carte(tNuit,d);float k=smoothstep(.08,-.12,hs);float pt=smoothstep(3e5,2e4,z);l*=mix(1.,smoothstep(.62,.8,vn(vL*.0625,63))*9.+.1,pt);c+=max(l-.012,0.)*vec3(1.5,1.05,.6)*k*2.6;}
+if(nuit>0.){vec3 l=carte(tNuit,d);float k=smoothstep(.08,-.12,hs);l=min(max(l-.012,0.),vec3(.6));c+=l*vec3(1.5,1.05,.6)*k*2.6*smoothstep(8e3,1.6e5,z);}
 #endif
 c+=em;vec3 tr;vec2 h=sph(uCam,V,aTop);float t0=max(h.x,0.);vec4 a=air(uCam,V,t0,z/uR,uGaz>.5?6:9,tr);c=c*tr+a.rgb*uLum;gl_FragColor=vec4(ton(c),1.);}`;
 
@@ -202,7 +216,7 @@ const TEXS = {}, chTex = n => TEXS[n] ||= (() => { const t = new THREE.TextureLo
 function uAtm(b) { const a = b.atm || { H: 1e4, top: 1, br: [0, 0, 0], bm: 0, mc: [1, 1, 1], g: .5, gain: 1 }; return { aBr: { value: new V3(...a.br) }, aMc: { value: new V3(...a.mc) }, aSol: { value: new V3(0, 0, 1) }, aBm: { value: a.bm }, aH: { value: a.H / b.R }, aG: { value: a.g }, aGain: { value: a.gain }, aTop: { value: 1 + a.top / b.R }, aOn: { value: b.atm ? 1 : 0 }, uCam: { value: new V3() }, uLum: { value: 1 }, expo: EXPO, uT: TEMPS, uR: { value: b.R }, uRot: { value: new THREE.Matrix3() } }; }
 function habiller(b) {
   preparer(b); const U = b.U = uAtm(b), pat = { uCtr: { value: new V3() }, uOff: { value: new V3() } }, pl = b.palG ? b.palG.map(c => new V3(...hex(c))) : [new V3(), new V3(), new V3()], an = b.ann ? ANNEAUX[b.ann] || b.annR : null;
-  b.uSol = { ...U, ...pat, uPole: { value: new V3(0, 1, 0) }, uCol: { value: new V3(1, 1, 1) }, uTex: { value: b.tex ? 1 : 0 }, uNuit: { value: b.terre ? 1 : 0 }, uTerra: { value: 0 }, uMerT: { value: b.merT || 0 }, uGaz: { value: b.t === 'gaz' ? 1 : 0 }, uLave: { value: b.lave ? 1 : 0 }, uGraine: { value: (b.graine || 0) % 97 }, tMap: { value: b.tex ? chTex(b.id) : vide }, tNuit: { value: b.terre ? chTex('terre-nuit') : vide }, uOmb: { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }, uAnn: { value: new THREE.Vector4(an ? an.r0 / b.R : 0, an ? an.r1 / b.R : 0, b.ann === 'uranus' ? 0 : 1, 0) }, uB0: { value: pl[0] }, uB1: { value: pl[1] }, uB2: { value: pl[2] }, uTorche: { value: 0 }, uTy: { value: new THREE.Vector4(...(b.terre || b.vegC ? [.45, 0, 0, 0] : b.id === 'titan' ? [1.7, 0, .7, 0] : b.id === 'mars' || b.genre === 'desert' ? [1, 0, 1, 0] : b.id === 'venus' || b.genre === 'toxique' ? [.7, 1.2, 0, 0] : b.volc || b.lave ? [.9, .6, 0, 0] : b.t === 'glace' || b.genre === 'glace' ? [.35, 1, 0, .35] : [.7, 0, 0, 1])) } };
+  b.uSol = { ...U, ...pat, uPole: { value: new V3(0, 1, 0) }, uCol: { value: new V3(1, 1, 1) }, uTex: { value: b.tex ? 1 : 0 }, uNuit: { value: b.terre ? 1 : 0 }, uTerra: { value: 0 }, uMerT: { value: b.merT || 0 }, uGaz: { value: b.t === 'gaz' ? 1 : 0 }, uLave: { value: b.lave ? 1 : 0 }, uGraine: { value: (b.graine || 0) % 97 }, tMap: { value: b.tex ? chTex(b.id) : vide }, tNuit: { value: b.terre ? chTex('terre-nuit') : vide }, uOmb: { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }, uAnn: { value: new THREE.Vector4(an ? an.r0 / b.R : 0, an ? an.r1 / b.R : 0, b.ann === 'uranus' ? 0 : 1, 0) }, uB0: { value: pl[0] }, uB1: { value: pl[1] }, uB2: { value: pl[2] }, ...(b.terre ? UVIL : {}), uTorche: { value: 0 }, uTy: { value: new THREE.Vector4(...(b.terre || b.vegC ? [.45, 0, 0, 0] : b.id === 'titan' ? [1.7, 0, .7, 0] : b.id === 'mars' || b.genre === 'desert' ? [1, 0, 1, 0] : b.id === 'venus' || b.genre === 'toxique' ? [.7, 1.2, 0, 0] : b.volc || b.lave ? [.9, .6, 0, 0] : b.t === 'glace' || b.genre === 'glace' ? [.35, 1, 0, .35] : [.7, 0, 0, 1])) } };
   b.sol = new Globe(b, new THREE.ShaderMaterial({ uniforms: b.uSol, vertexShader: VS_SOL, fragmentShader: FS_SOL, vertexColors: true, defines: b.terre ? { TERRE: 1 } : {} }), false);
   if (b.mer) faireMer(b);
   b.ciel = new THREE.Mesh(SPH, new THREE.ShaderMaterial({ uniforms: U, side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, vertexShader: VS_DEB + 'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;\n#include <logdepthbuf_vertex>\n}', fragmentShader: FS_DEB + GL_ATM + GL_TON + `varying vec3 vW;uniform vec3 uCam;uniform float uLum;void main(){
