@@ -1,7 +1,7 @@
 /* Aphélie — espace : rendu, ciel, étoiles, trou noir, galaxie, tunnel d'hyperespace, vaisseau et bâtiments. */
 const TACT = matchMedia('(pointer:coarse)').matches, CALME = matchMedia('(prefers-reduced-motion:reduce)').matches;
 THREE.ShaderChunk.logdepthbuf_vertex += '\n#ifdef USE_LOGDEPTHBUF_EXT\nif(isPerspectiveMatrix(projectionMatrix))gl_Position.z=0.;\n#endif\n'; // la profondeur vient du fragment : évite les coupures au plan lointain
-const REND = new THREE.WebGLRenderer({ canvas: document.getElementById('vue'), antialias: !TACT, logarithmicDepthBuffer: true, powerPreference: 'high-performance' });
+const REND = new THREE.WebGLRenderer({ canvas: document.getElementById('vue'), antialias: true, logarithmicDepthBuffer: true, powerPreference: 'high-performance' });
 REND.autoClear = false; REND.outputEncoding = THREE.sRGBEncoding; REND.toneMapping = THREE.ACESFilmicToneMapping; REND.toneMappingExposure = 1.05;
 const SC = new THREE.Scene(), SCIEL = new THREE.Scene(), CAM = new THREE.PerspectiveCamera(62, 1, .15, 1e15);
 const LSOL = new THREE.DirectionalLight(0xffffff, 3), LAMB = new THREE.HemisphereLight(0xffffff, 0x444444, .3); SC.add(LSOL, LSOL.target, LAMB);
